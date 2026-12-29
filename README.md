@@ -60,7 +60,7 @@ Para criar um ícone na tela do celular:
 3. Escolha **Adicionar à tela inicial** (ou **Instalar app**).
 4. Confirme.
 
-----
+---
 
 <div align="center">
 
