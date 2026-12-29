@@ -40,11 +40,25 @@ sair de casa = batida de saída + almoço - trajeto - folga
 | Folga | 2 min |
 | **Sair de casa** | **13:46** |
 
-## 📱 Instalar no iPhone
+## 📱 Como usar no celular
 
-1. Abra a [calculadora](https://gb7alves.github.io/Hora-de-sair/) no Chrome ou no Safari.
-2. Toque em **Compartilhar**.
+Abra **https://gb7alves.github.io/Hora-de-sair/** no navegador. Não precisa instalar nada.
+
+Para criar um ícone na tela do celular:
+
+### iPhone (Safari ou Chrome)
+
+1. Abra o link.
+2. Toque em **Compartilhar** (quadrado com uma seta para cima).
 3. Escolha **Adicionar à Tela de Início**.
+4. Toque em **Adicionar**.
+
+### Android (Chrome)
+
+1. Abra o link.
+2. Toque nos **três pontinhos (⋮)** no canto superior direito.
+3. Escolha **Adicionar à tela inicial** (ou **Instalar app**).
+4. Confirme.
 
 ---
 
