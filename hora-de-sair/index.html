@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Hora de sair</title>
+<meta name="claude:search" content="Calculadora de horário de almoço. A pessoa informa a batida do ponto, o tempo de almoço e o trajeto, e vê a que horas sair de casa, com contagem regressiva.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#e8eef0;--card:#fff;--ink:#102a35;--mute:#566f79;--line:#cfdbdf;--hero:#0f4c5c;--on:#fff;--amber:#ffc247;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1a20;--card:#14272f;--ink:#eef5f6;--mute:#93abb3;--line:#2a434d;--hero:#155e70;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1a20;--card:#14272f;--ink:#eef5f6;--mute:#93abb3;--line:#2a434d;--hero:#155e70;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:430px;margin:auto;padding:16px}
+.hero{background:var(--hero);color:var(--on);border-radius:24px;padding:24px 20px;text-align:center}
+.hero p{margin:0}
+#sair{font-size:clamp(4rem,23vw,6rem);font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--amber)}
+#falta{font-weight:600}
+.modo{display:flex;gap:6px;margin:14px 0}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer}
+.modo button{flex:1}
+.modo button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:600}
+.box{background:var(--card);border-radius:18px;padding:4px 16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+input{font:600 18px system-ui;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;width:92px;text-align:center}
+input[type=time]{width:120px;-webkit-appearance:none;appearance:none;min-height:42px}
+.agora{margin-left:auto}
+ol{list-style:none;margin:14px 0 0;padding:4px 16px;background:var(--card);border-radius:18px}
+li{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
+li:last-child{border:0}
+li span{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<section class="hero" aria-live="polite">
+<p>Saia de casa às</p>
+<p id="sair">--:--</p>
+<p id="falta"></p>
+</section>
+
+<div class="modo">
+<button id="mS" type="button">Bati a saída</button>
+<button id="mV" type="button">Tenho que voltar às</button>
+</div>
+
+<div class="box">
+<div class="row"><label for="hora" id="rot"></label><button class="agora" id="agora" type="button">Agora</button><input id="hora" type="time" value="13:00"></div>
+<div class="row" id="rAlm"><label for="alm">Almoço (minutos)</label><input id="alm" type="number" inputmode="numeric" min="0" value="60"></div>
+<div class="row"><label for="traj">Trajeto, só um sentido (min)</label><input id="traj" type="number" inputmode="numeric" min="0" value="12"></div>
+<div class="row"><label for="folga">Folga de segurança (min)</label><input id="folga" type="number" inputmode="numeric" min="0" value="2"></div>
+</div>
+
+<ol id="linha"></ol>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let modo='s';
+try{const s=JSON.parse(localStorage.getItem('cfg')||'{}');
+for(const k of ['alm','traj','folga','hora'])if(s[k]!=null)$(k).value=s[k];
+if(s.modo)modo=s.modo}catch(e){}
+
+const fmt=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const num=id=>Math.max(0,Math.round(+$(id).value||0));
+
+function calc(){
+  const s=modo==='s';
+  $('mS').setAttribute('aria-pressed',s);
+  $('mV').setAttribute('aria-pressed',!s);
+  $('rAlm').hidden=!s;$('agora').hidden=!s;
+  $('rot').textContent=s?'Hora da batida':'Bater a volta às';
+  try{localStorage.setItem('cfg',JSON.stringify({modo,hora:$('hora').value,alm:$('alm').value,traj:$('traj').value,folga:$('folga').value}))}catch(e){}
+  if(!$('hora').value){$('sair').textContent='--:--';$('falta').textContent='Informe o horário';$('linha').innerHTML='';return}
+  const [h,m]=$('hora').value.split(':').map(Number);
+  const ini=h*60+m,t=num('traj'),f=num('folga');
+  const volta=s?ini+num('alm'):ini, sai=volta-t-f;
+  $('sair').textContent=fmt(sai);
+
+  const n=new Date(),agora=n.getHours()*60+n.getMinutes()+n.getSeconds()/60;
+  let d=((sai-agora)%1440+1440)%1440; if(d>720)d-=1440;
+  const seg=Math.round(Math.abs(d)*60),hh=Math.floor(seg/3600),mm=Math.floor(seg%3600/60),ss=seg%60;
+  const txt=(hh?hh+'h ':'')+mm+'min '+String(ss).padStart(2,'0')+'s';
+  let msg=d>0?'Faltam '+txt:'Passou da hora de sair há '+txt;
+  const casa=s?num('alm')-2*t-f:null;
+  if(s&&casa<0)msg='O almoço é curto demais para ir e voltar';
+  $('falta').textContent=msg;
+
+  const itens=s?[['Saída do trabalho',ini],['Chegada em casa',ini+t],['Sair de casa',sai],['Bater a volta',volta]]:[['Sair de casa',sai],['Chegada na empresa',sai+t],['Bater a volta',volta]];
+  $('linha').innerHTML=itens.map(i=>'<li><span>'+i[0]+'</span><b>'+fmt(i[1])+'</b></li>').join('')+(s&&casa>=0?'<li><span>Tempo em casa</span><b>'+casa+' min</b></li>':'');
+}
+$('mS').onclick=()=>{modo='s';calc()};
+$('mV').onclick=()=>{modo='v';calc()};
+$('agora').onclick=()=>{const n=new Date();$('hora').value=fmt(n.getHours()*60+n.getMinutes());calc()};
+document.querySelectorAll('input').forEach(i=>i.oninput=calc);
+calc();setInterval(calc,1000);
+</script>
+</body>
+</html>
